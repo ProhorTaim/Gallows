@@ -28,6 +28,11 @@ final class GuessedWordsStore {
         try? JSONEncoder().encode(dictionary).write(to: url, options: .atomic)
     }
 
+    func reset(theme: String) {
+        dictionary.removeValue(forKey: theme)
+        try? JSONEncoder().encode(dictionary).write(to: url, options: .atomic)
+    }
+
     func words(for theme: String) -> [String] { dictionary[theme] ?? [] }
     func all() -> [String: [String]] { dictionary }
 }

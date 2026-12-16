@@ -13,7 +13,7 @@ struct AchievementsView: View {
                         .background(.secondary.opacity(0.12), in: Circle())
                     VStack(alignment: .leading, spacing: 5) {
                         Text(achievement.title).font(.headline)
-                        Text(achievement.description).font(.caption).foregroundStyle(.secondary)
+                        Text(achievement.details).font(.caption).foregroundStyle(.secondary)
                         ProgressView(value: achievement.progress)
                     }
                     Spacer()

@@ -8,6 +8,8 @@ final class GameEngine: ObservableObject {
     @Published private(set) var guessedLetters = Set<Character>()
     @Published private(set) var incorrectLetters = Set<Character>()
     @Published private(set) var hintsUsed = 0
+    @Published private(set) var letterHintsUsed = 0
+    @Published private(set) var wordHintsUsed = 0
     @Published private(set) var score = 100
 
     var maximumErrors = 6
@@ -29,8 +31,8 @@ final class GameEngine: ObservableObject {
         resetRound()
     }
 
-    func startRandom() {
-        let theme = ThemeCatalog.themes.randomElement() ?? ThemeCatalog.themes[0]
+    func startRandom(themes: [GameTheme]) {
+        guard let theme = themes.randomElement() else { return }
         start(theme: theme)
     }
 
@@ -47,6 +49,7 @@ final class GameEngine: ObservableObject {
         guard hintsUsed < 4, let letter = currentWord.first(where: { !guessedLetters.contains($0) }) else { return }
         guessedLetters.insert(letter)
         hintsUsed += 1
+        letterHintsUsed += 1
         calculateScore()
     }
 
@@ -54,6 +57,7 @@ final class GameEngine: ObservableObject {
         guard hintsUsed < 4, !currentWord.isEmpty else { return }
         for letter in currentWord { guessedLetters.insert(letter) }
         hintsUsed += 1
+        wordHintsUsed += 1
         calculateScore()
     }
 
@@ -61,10 +65,12 @@ final class GameEngine: ObservableObject {
         guessedLetters = []
         incorrectLetters = []
         hintsUsed = 0
+        letterHintsUsed = 0
+        wordHintsUsed = 0
         calculateScore()
     }
 
     private func calculateScore() {
-        score = max(100 - incorrectCount * 10 - hintsUsed * 15, 10)
+        score = max(100 - incorrectCount * 10 - letterHintsUsed * 5 - wordHintsUsed * 20, 10)
     }
 }

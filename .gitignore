@@ -7,6 +7,7 @@ xcuserdata/
 DerivedData/
 build/
 GallowsApp/Resources/GoogleService-Info.plist
+GallowsApp/Resources 3/GoogleService-Info.plist
 *.dSYM.zip
 *.dSYM
 

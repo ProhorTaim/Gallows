@@ -69,6 +69,10 @@ final class ThemesProgress: Codable, Equatable {
         wordCounts = counts
     }
 
+    func reset(theme: String) {
+        guessed.removeValue(forKey: theme)
+    }
+
     func mergeRemoteGuessed(_ remote: [String: [String]]) {
         for (theme, words) in remote {
             if guessed[theme] == nil { guessed[theme] = [] }

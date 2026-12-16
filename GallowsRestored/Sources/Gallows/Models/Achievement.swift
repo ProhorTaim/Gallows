@@ -55,7 +55,7 @@ enum AchievementMetric: String, Codable, CaseIterable, Identifiable {
 final class Achievement: Identifiable, Equatable, Codable {
     var id: String
     var title: String
-    var description: String
+    @Attribute(originalName: "description") var details: String
     var icon: String
     var isAchieved: Bool
     var progress: Double
@@ -65,7 +65,7 @@ final class Achievement: Identifiable, Equatable, Codable {
     init(id: String, title: String, description: String, icon: String, isAchieved: Bool, progress: Double, metric: AchievementMetric, threshold: Int) {
         self.id = id
         self.title = title
-        self.description = description
+        self.details = description
         self.icon = icon
         self.isAchieved = isAchieved
         self.progress = progress
@@ -75,14 +75,15 @@ final class Achievement: Identifiable, Equatable, Codable {
     
     // MARK: - Codable
     enum CodingKeys: String, CodingKey {
-        case id, title, description, icon, isAchieved, progress, metric, threshold
+        case id, title, icon, isAchieved, progress, metric, threshold
+        case details = "description"
     }
     
     convenience init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let id = try container.decode(String.self, forKey: .id)
         let title = try container.decode(String.self, forKey: .title)
-        let description = try container.decode(String.self, forKey: .description)
+        let description = try container.decode(String.self, forKey: .details)
         let icon = try container.decode(String.self, forKey: .icon)
         let isAchieved = try container.decode(Bool.self, forKey: .isAchieved)
         let progress = try container.decode(Double.self, forKey: .progress)
@@ -95,7 +96,7 @@ final class Achievement: Identifiable, Equatable, Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(id, forKey: .id)
         try container.encode(title, forKey: .title)
-        try container.encode(description, forKey: .description)
+        try container.encode(details, forKey: .details)
         try container.encode(icon, forKey: .icon)
         try container.encode(isAchieved, forKey: .isAchieved)
         try container.encode(progress, forKey: .progress)
@@ -106,7 +107,7 @@ final class Achievement: Identifiable, Equatable, Codable {
     static func == (lhs: Achievement, rhs: Achievement) -> Bool {
         lhs.id == rhs.id &&
         lhs.title == rhs.title &&
-        lhs.description == rhs.description &&
+        lhs.details == rhs.details &&
         lhs.icon == rhs.icon &&
         lhs.isAchieved == rhs.isAchieved &&
         lhs.progress == rhs.progress &&

@@ -10,7 +10,7 @@ struct MainTabView: View {
                 .tabItem { Label("Главная", systemImage: "house.fill") }
             AchievementsView()
                 .tag(1)
-                .tabItem { Label("Достижения", systemImage: "medal.fill") }
+                .tabItem { Label("Достижения", systemImage: "medal") }
             RatingView()
                 .tag(2)
                 .tabItem { Label("Рейтинг", systemImage: "list.number") }

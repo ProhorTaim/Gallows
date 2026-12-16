@@ -26,18 +26,29 @@ final class ProgressStore: ObservableObject {
         load()
     }
 
-    func recordWin(word: String, theme: GameTheme, incorrectCount: Int, hintCount: Int) {
+    func recordWin(
+        word: String,
+        theme: GameTheme,
+        incorrectCount: Int,
+        hintCount: Int,
+        letterHintsUsed: Int,
+        wordHintsUsed: Int
+    ) {
         objectWillChange.send()
         let themeWasIncomplete = !themes.isCompleted(theme.id)
         let themeWasUnplayed = !themes.guessed.keys.contains(theme.id)
-        progress.recordWin(incorrectCount: incorrectCount, hintsUsed: hintCount, isNewTheme: themeWasIncomplete && themes.guessedCount(for: theme.id) + 1 == theme.wordCount)
+        let roundScore = progress.recordWin(
+            incorrectCount: incorrectCount,
+            letterHintsUsed: letterHintsUsed,
+            wordHintsUsed: wordHintsUsed,
+            isNewTheme: themeWasIncomplete && themes.guessedCount(for: theme.id) + 1 == theme.wordCount
+        )
         if themeWasUnplayed { progress.addUniqueTheme() }
         progress.addGuessedWords(1)
         progress.addHintsUsed(hintCount)
         themes.addGuessedWord(word, for: theme.id)
         themes.setWordCount(theme.wordCount, for: theme.id)
-        let score = max(100 - incorrectCount * 10 - hintCount * 15, 10)
-        history.insert(GameHistoryEntry(result: .win, word: word, theme: theme.name, score: score, incorrectCount: incorrectCount, hintsUsed: hintCount), at: 0)
+        history.insert(GameHistoryEntry(result: .win, word: word, theme: theme.name, score: roundScore, incorrectCount: incorrectCount, hintsUsed: hintCount), at: 0)
         LeaderboardManager.shared.record(score: progress.score, words: progress.guessedWords)
         updateAchievements()
         save()
@@ -49,6 +60,13 @@ final class ProgressStore: ObservableObject {
         progress.addHintsUsed(hintCount)
         history.insert(GameHistoryEntry(result: .lose, word: word, theme: theme.name, score: 0, incorrectCount: 6, hintsUsed: hintCount), at: 0)
         updateAchievements()
+        save()
+    }
+
+    func resetThemeProgress(_ themeID: String) {
+        objectWillChange.send()
+        themes.reset(theme: themeID)
+        GuessedWordsStore.shared.reset(theme: themeID)
         save()
     }
 

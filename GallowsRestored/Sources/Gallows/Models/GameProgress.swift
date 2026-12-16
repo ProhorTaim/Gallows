@@ -87,16 +87,27 @@ final class GameProgress: Codable, Equatable {
     }
     
     // MARK: - Helpers
-    func recordWin(incorrectCount: Int, hintsUsed: Int, isNewTheme: Bool = false) {
+    func recordWin(
+        incorrectCount: Int,
+        letterHintsUsed: Int,
+        wordHintsUsed: Int,
+        isNewTheme: Bool = false
+    ) -> Int {
         gamesPlayed += 1
         currentStreak += 1
         maxStreak = max(maxStreak, currentStreak)
-        score += calculateScore(incorrectCount: incorrectCount, hintsUsed: hintsUsed)
+        let roundScore = calculateScore(
+            incorrectCount: incorrectCount,
+            letterHintsUsed: letterHintsUsed,
+            wordHintsUsed: wordHintsUsed
+        )
+        score += roundScore
         
         if incorrectCount == 0 { wordsWithoutMistake += 1 }
-        if hintsUsed == 0 { winsWithoutHints += 1 }
+        if letterHintsUsed == 0 && wordHintsUsed == 0 { winsWithoutHints += 1 }
         if incorrectCount >= 5 { comebackWins += 1 }
         if isNewTheme { completedThemes += 1 }
+        return roundScore
     }
     
     func recordLoss() {
@@ -117,10 +128,11 @@ final class GameProgress: Codable, Equatable {
         uniqueThemesPlayed += 1
     }
     
-    private func calculateScore(incorrectCount: Int, hintsUsed: Int) -> Int {
+    private func calculateScore(incorrectCount: Int, letterHintsUsed: Int, wordHintsUsed: Int) -> Int {
         var baseScore = 100
         baseScore -= incorrectCount * 10
-        baseScore -= hintsUsed * 15
+        baseScore -= letterHintsUsed * 5
+        baseScore -= wordHintsUsed * 20
         return max(baseScore, 10)
     }
 

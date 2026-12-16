@@ -2,90 +2,151 @@ import SwiftUI
 
 struct GameView: View {
     let theme: GameTheme
+
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var progress: ProgressStore
     @StateObject private var engine = GameEngine()
     @State private var showModal: ActiveGameModal?
 
-    private let letters = ["ЙЦУКЕНГШЩЗ", "ФЫВАПРОЛДЖЭ", "ЯЧСМИТЬБЮ", "ШЩЪЫЬЭЮЯ"]
+    private let keyboardRows: [[Character]] = [
+        Array("АБВГДЕЖЗ"),
+        Array("ИЙКЛМНОП"),
+        Array("РСТУФХЦЧ"),
+        Array("ШЩЪЫЬЭЮЯ")
+    ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Button { dismiss() } label: { Image(systemName: "chevron.left").font(.title2.bold()) }
-                Spacer()
-                Button("Заново") { engine.start(theme: theme) }.buttonStyle(.bordered).controlSize(.large)
-            }.padding(.horizontal).padding(.top, 8)
-
-            HStack {
-                VStack(alignment: .leading) { Text("Угаданных слов: \(progress.progress.guessedWords)") }
-                Spacer()
-                VStack(alignment: .trailing) { Text("Счёт: \(progress.progress.score)") }
-            }.font(.title3).padding()
-
-            Text(engine.maskedWord)
-                .font(.system(size: 34, weight: .bold, design: .monospaced))
-                .frame(maxWidth: .infinity).frame(height: 88)
-                .background(Color(uiColor: .secondarySystemBackground))
-                .padding(.bottom, 8)
-
-            Text("Ошибок осталось: \(max(6 - engine.incorrectCount, 0))")
-                .foregroundStyle(.red).font(.title3).padding(.vertical, 8)
-
-            HangmanView(errors: engine.incorrectCount)
-                .frame(height: 240)
-
-            VStack(spacing: 8) {
-                ForEach(Array(letters.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 7) {
-                        ForEach(Array(row), id: \.self) { character in
-                            Button(String(character)) {
-                                engine.guess(character)
-                                SoundPlayer.shared.play(.keyPress)
-                                checkRound()
-                            }
-                            .font(.title3)
-                            .frame(maxWidth: .infinity).frame(height: 54)
-                            .background(keyColor(character))
-                            .foregroundStyle(.primary)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .disabled(engine.guessedLetters.contains(character) || engine.isWon || engine.isLost)
-                        }
+        ScrollView {
+            VStack(spacing: 0) {
+                HStack {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.title2)
+                            .frame(width: 48, height: 48)
                     }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Назад")
+
+                    Spacer()
+
+                    Button("Заново") {
+                        engine.start(theme: theme)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
                 }
 
-                HStack(spacing: 12) {
-                    Button { engine.revealLetter(); checkRound() } label: {
-                        VStack { Text("+Буква"); Text("-5 очков") }
-                            .frame(maxWidth: .infinity).frame(height: 82)
-                            .background(.blue).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 18))
+                HStack {
+                    Text("Угаданных слов: \(progress.progress.guessedWords)")
+                    Spacer(minLength: 12)
+                    Text("Счёт: \(progress.progress.score)")
+                }
+                .font(.title3)
+                .padding(.top, 36)
+                .padding(.bottom, 22)
+
+                Text(engine.maskedWord)
+                    .font(.system(.title2, design: .monospaced))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 22)
+                    .background(Color(uiColor: .secondarySystemBackground))
+
+                Text("Ошибок осталось: \(max(engine.maximumErrors - engine.incorrectCount, 0))")
+                    .font(.title3)
+                    .foregroundStyle(.red)
+                    .padding(.vertical, 12)
+
+                HangmanView(errors: engine.incorrectCount, maximumErrors: engine.maximumErrors)
+                    .frame(height: 190)
+
+                VStack(spacing: 8) {
+                    ForEach(keyboardRows.indices, id: \.self) { rowIndex in
+                        HStack(spacing: 7) {
+                            ForEach(keyboardRows[rowIndex], id: \.self) { letter in
+                                LetterKey(
+                                    letter: letter,
+                                    state: keyState(for: letter),
+                                    action: {
+                                        engine.guess(letter)
+                                        SoundPlayer.shared.play(.keyPress)
+                                        checkRound()
+                                    }
+                                )
+                                .disabled(
+                                    engine.guessedLetters.contains(letter)
+                                        || engine.isWon
+                                        || engine.isLost
+                                )
+                            }
+                        }
                     }
-                    Button { engine.revealWord(); checkRound() } label: {
-                        VStack { Text("+Слово"); Text("-20 очков") }
-                            .frame(maxWidth: .infinity).frame(height: 82)
-                            .background(.blue).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    HStack(spacing: 48) {
+                        Button {
+                            engine.revealLetter()
+                            checkRound()
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text("+Буква")
+                                Text("-5 очков")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 64)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
+                        .disabled(engine.hintsUsed >= 4 || engine.isWon || engine.isLost)
+
+                        Button {
+                            engine.revealWord()
+                            checkRound()
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text("+Слово")
+                                Text("-20 очков")
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 64)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
+                        .disabled(engine.hintsUsed >= 4 || engine.isWon || engine.isLost)
                     }
-                }.padding(.top, 8)
-            }.padding(.horizontal, 16)
+                    .padding(.top, 10)
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
-        .navigationBarHidden(true)
+        .scrollIndicators(.hidden)
+        .background(Color(uiColor: .systemBackground))
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear { engine.start(theme: theme) }
         .sheet(item: $showModal) { modal in
             RoundResultView(modal: modal, engine: engine, theme: theme)
                 .environmentObject(progress)
+                .presentationDetents([.height(560)])
+                .presentationDragIndicator(.visible)
         }
     }
 
-    private func keyColor(_ letter: Character) -> Color {
-        if engine.guessedLetters.contains(letter) {
-            return engine.incorrectLetters.contains(letter) ? .red.opacity(0.75) : .green.opacity(0.75)
-        }
-        return Color(uiColor: .secondarySystemBackground)
+    private func keyState(for letter: Character) -> LetterKey.State {
+        guard engine.guessedLetters.contains(letter) else { return .unused }
+        return engine.incorrectLetters.contains(letter) ? .incorrect : .correct
     }
 
     private func checkRound() {
         if engine.isWon {
-            progress.recordWin(word: engine.currentWord, theme: theme, incorrectCount: engine.incorrectCount, hintCount: engine.hintsUsed)
+            progress.recordWin(
+                word: engine.currentWord,
+                theme: theme,
+                incorrectCount: engine.incorrectCount,
+                hintCount: engine.hintsUsed,
+                letterHintsUsed: engine.letterHintsUsed,
+                wordHintsUsed: engine.wordHintsUsed
+            )
             GuessedWordsStore.shared.add(engine.currentWord, theme: theme.id)
             SoundPlayer.shared.play(.victory)
             showModal = .win
@@ -97,33 +158,95 @@ struct GameView: View {
     }
 }
 
-struct HangmanView: View {
-    let errors: Int
-    var body: some View {
-        ZStack {
-            Canvas { context, size in
-                let w = size.width
-                let h = size.height
-                var path = Path()
-                path.move(to: CGPoint(x: w * 0.28, y: h * 0.92))
-                path.addLine(to: CGPoint(x: w * 0.28, y: h * 0.08))
-                path.addLine(to: CGPoint(x: w * 0.68, y: h * 0.08))
-                path.addLine(to: CGPoint(x: w * 0.68, y: h * 0.20))
-                context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+private struct LetterKey: View {
+    enum State {
+        case unused
+        case correct
+        case incorrect
+    }
 
-                if errors >= 1 {
-                    var rope = Path()
-                    rope.move(to: CGPoint(x: w * 0.68, y: h * 0.20))
-                    rope.addLine(to: CGPoint(x: w * 0.68, y: h * 0.34))
-                    context.stroke(rope, with: .foreground, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+    let letter: Character
+    let state: State
+    let action: () -> Void
+
+    private var fill: Color {
+        switch state {
+        case .unused:
+            Color(uiColor: .secondarySystemBackground)
+        case .correct:
+            Color.green.opacity(0.55)
+        case .incorrect:
+            Color.red.opacity(0.55)
+        }
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(String(letter))
+                .font(.title3)
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .background(fill, in: RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(.primary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(letter))
+    }
+}
+
+struct HangmanView: View {
+    @Environment(\.colorScheme) private var colorScheme
+
+    let errors: Int
+    let maximumErrors: Int
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                if errors > 0 {
+                    GallowsScaffold()
+                        .stroke(
+                            Color.secondary.opacity(0.75),
+                            style: StrokeStyle(lineWidth: 10, lineCap: .round, lineJoin: .round)
+                        )
+                        .padding(.horizontal, geometry.size.width * 0.1)
+                        .padding(.vertical, geometry.size.height * 0.05)
+
+                    Image(colorScheme == .dark ? "gallow-negate" : "gallow")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 78, height: 78)
+                        .position(
+                            x: geometry.size.width * 0.59,
+                            y: geometry.size.height * 0.29
+                        )
                 }
-                if errors >= 2 { context.stroke(Circle().path(in: CGRect(x: w*0.61, y:h*0.34, width:w*0.14, height:w*0.14)), with: .foreground, lineWidth: 7) }
-                if errors >= 3 { var p=Path(); p.move(to: CGPoint(x:w*0.68,y:h*0.48)); p.addLine(to: CGPoint(x:w*0.68,y:h*0.68)); context.stroke(p, with:.foreground,lineWidth:7) }
-                if errors >= 4 { var p=Path(); p.move(to: CGPoint(x:w*0.68,y:h*0.52)); p.addLine(to: CGPoint(x:w*0.56,y:h*0.60)); context.stroke(p, with:.foreground,lineWidth:7) }
-                if errors >= 5 { var p=Path(); p.move(to: CGPoint(x:w*0.68,y:h*0.52)); p.addLine(to: CGPoint(x:w*0.80,y:h*0.60)); context.stroke(p, with:.foreground,lineWidth:7) }
-                if errors >= 6 { var p=Path(); p.move(to: CGPoint(x:w*0.68,y:h*0.68)); p.addLine(to: CGPoint(x:w*0.58,y:h*0.84)); p.move(to: CGPoint(x:w*0.68,y:h*0.68)); p.addLine(to: CGPoint(x:w*0.78,y:h*0.84)); context.stroke(p, with:.foreground,lineWidth:7) }
+
+                if errors >= maximumErrors {
+                    Image(colorScheme == .dark ? "human" : "human-negate")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 74, height: 112)
+                        .position(
+                            x: geometry.size.width * 0.58,
+                            y: geometry.size.height * 0.55
+                        )
+                }
             }
         }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct GallowsScaffold: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * 0.28, y: rect.height * 0.9))
+        path.addLine(to: CGPoint(x: rect.width * 0.72, y: rect.height * 0.9))
+        path.move(to: CGPoint(x: rect.width * 0.34, y: rect.height * 0.9))
+        path.addLine(to: CGPoint(x: rect.width * 0.34, y: rect.height * 0.1))
+        path.addLine(to: CGPoint(x: rect.width * 0.7, y: rect.height * 0.1))
+        return path
     }
 }
 
@@ -131,32 +254,72 @@ struct RoundResultView: View {
     let modal: ActiveGameModal
     @ObservedObject var engine: GameEngine
     let theme: GameTheme
-    @EnvironmentObject private var progress: ProgressStore
+
     @Environment(\.dismiss) private var dismiss
+    @State private var showGuessedWords = false
+
+    private var didWin: Bool { modal == .win }
 
     var body: some View {
-        ZStack {
-            if modal == .win {
-                VStack(spacing: 20) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 100)).foregroundStyle(.green)
-                    Text("Вы выиграли!").font(.largeTitle.bold()).foregroundStyle(.green)
-                    Text("Вы угадали слово: \(engine.currentWord)")
-                    HStack {
-                        Button("Далее") { dismiss(); engine.start(theme: theme) }.frame(maxWidth:.infinity).frame(height:56)
-                            .background(.green).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius:16))
-                        Button { } label: { Image(systemName:"magnifyingglass").frame(width:56,height:56).background(.blue).foregroundStyle(.white).clipShape(Circle()) }
-                    }.padding(.horizontal)
+        VStack(spacing: 22) {
+            Image(systemName: didWin ? "checkmark" : "xmark")
+                .font(.system(size: 44, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 80, height: 80)
+                .background(didWin ? Color.green : Color.red, in: Circle())
+
+            Text(didWin ? "Вы выиграли!" : "Вы проиграли")
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(didWin ? .green : .red)
+
+            Text(didWin ? "Вы угадали слово: \(engine.currentWord)" : "Правильное слово: \(engine.currentWord)")
+                .font(.title3)
+                .multilineTextAlignment(.center)
+
+            if didWin {
+                HStack(spacing: 16) {
+                    Button("Далее") {
+                        dismiss()
+                        engine.start(theme: theme)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
+
+                    Button {
+                        showGuessedWords = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .frame(width: 56, height: 56)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.blue)
+                    .accessibilityLabel("Угаданные слова")
                 }
             } else {
-                VStack(spacing: 20) {
-                    Image(systemName: "xmark.circle.fill").font(.system(size:100)).foregroundStyle(.red)
-                    Text("Вы проиграли").font(.largeTitle.bold())
-                    Text("Правильное слово: \(engine.currentWord)")
-                    Button("Заново") { dismiss(); engine.start(theme: theme) }.frame(maxWidth:.infinity).frame(height:56)
-                        .background(.red).foregroundStyle(.white).clipShape(RoundedRectangle(cornerRadius:16)).padding(.horizontal)
+                Button("Заново") {
+                    dismiss()
+                    engine.start(theme: theme)
                 }
+                .frame(maxWidth: .infinity)
+                .frame(height: 56)
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
             }
         }
-        .frame(maxWidth:.infinity,maxHeight:.infinity)
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(uiColor: .systemBackground))
+        .sheet(isPresented: $showGuessedWords) {
+            NavigationStack {
+                GuessedWordsView(theme: theme)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Готово") { showGuessedWords = false }
+                        }
+                    }
+            }
+        }
     }
 }
