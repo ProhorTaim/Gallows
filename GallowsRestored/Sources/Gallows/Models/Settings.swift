@@ -49,4 +49,12 @@ final class Settings: Codable, Equatable {
         try container.encode(achievementBannersEnabled, forKey: .achievementBannersEnabled)
         try container.encode(autoSyncThemesEnabled, forKey: .autoSyncThemesEnabled)
     }
+
+    static func == (lhs: Settings, rhs: Settings) -> Bool {
+        lhs.fontSize == rhs.fontSize &&
+        lhs.soundEnabled == rhs.soundEnabled &&
+        lhs.vibrationEnabled == rhs.vibrationEnabled &&
+        lhs.achievementBannersEnabled == rhs.achievementBannersEnabled &&
+        lhs.autoSyncThemesEnabled == rhs.autoSyncThemesEnabled
+    }
 }

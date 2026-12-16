@@ -87,7 +87,7 @@ final class GameProgress: Codable, Equatable {
     }
     
     // MARK: - Helpers
-    mutating func recordWin(incorrectCount: Int, hintsUsed: Int, isNewTheme: Bool = false) {
+    func recordWin(incorrectCount: Int, hintsUsed: Int, isNewTheme: Bool = false) {
         gamesPlayed += 1
         currentStreak += 1
         maxStreak = max(maxStreak, currentStreak)
@@ -99,21 +99,21 @@ final class GameProgress: Codable, Equatable {
         if isNewTheme { completedThemes += 1 }
     }
     
-    mutating func recordLoss() {
+    func recordLoss() {
         gamesPlayed += 1
         losses += 1
         currentStreak = 0
     }
     
-    mutating func addGuessedWords(_ count: Int) {
+    func addGuessedWords(_ count: Int) {
         guessedWords += count
     }
     
-    mutating func addHintsUsed(_ count: Int) {
+    func addHintsUsed(_ count: Int) {
         hintsUsed += count
     }
     
-    mutating func addUniqueTheme() {
+    func addUniqueTheme() {
         uniqueThemesPlayed += 1
     }
     
@@ -122,5 +122,20 @@ final class GameProgress: Codable, Equatable {
         baseScore -= incorrectCount * 10
         baseScore -= hintsUsed * 15
         return max(baseScore, 10)
+    }
+
+    static func == (lhs: GameProgress, rhs: GameProgress) -> Bool {
+        lhs.guessedWords == rhs.guessedWords &&
+        lhs.score == rhs.score &&
+        lhs.gamesPlayed == rhs.gamesPlayed &&
+        lhs.losses == rhs.losses &&
+        lhs.hintsUsed == rhs.hintsUsed &&
+        lhs.currentStreak == rhs.currentStreak &&
+        lhs.maxStreak == rhs.maxStreak &&
+        lhs.wordsWithoutMistake == rhs.wordsWithoutMistake &&
+        lhs.winsWithoutHints == rhs.winsWithoutHints &&
+        lhs.comebackWins == rhs.comebackWins &&
+        lhs.completedThemes == rhs.completedThemes &&
+        lhs.uniqueThemesPlayed == rhs.uniqueThemesPlayed
     }
 }

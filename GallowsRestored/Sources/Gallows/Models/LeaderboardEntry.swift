@@ -42,6 +42,14 @@ final class LeaderboardEntry: Identifiable, Codable, Equatable {
         try container.encode(words, forKey: .words)
         try container.encode(date, forKey: .date)
     }
+
+    static func == (lhs: LeaderboardEntry, rhs: LeaderboardEntry) -> Bool {
+        lhs.id == rhs.id &&
+        lhs.playerName == rhs.playerName &&
+        lhs.score == rhs.score &&
+        lhs.words == rhs.words &&
+        lhs.date == rhs.date
+    }
 }
 
 // MARK: - LeaderboardMetric

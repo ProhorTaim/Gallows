@@ -90,6 +90,17 @@ final class GameHistoryEntry: Identifiable, Codable, Equatable {
         try container.encode(incorrectCount, forKey: .incorrectCount)
         try container.encode(hintsUsed, forKey: .hintsUsed)
     }
+
+    static func == (lhs: GameHistoryEntry, rhs: GameHistoryEntry) -> Bool {
+        lhs.id == rhs.id &&
+        lhs.result == rhs.result &&
+        lhs.word == rhs.word &&
+        lhs.theme == rhs.theme &&
+        lhs.score == rhs.score &&
+        lhs.date == rhs.date &&
+        lhs.incorrectCount == rhs.incorrectCount &&
+        lhs.hintsUsed == rhs.hintsUsed
+    }
 }
 
 // MARK: - ThemeCompletionSummary
