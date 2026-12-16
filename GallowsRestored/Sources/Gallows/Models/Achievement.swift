@@ -102,6 +102,17 @@ final class Achievement: Identifiable, Equatable, Codable {
         try container.encode(metric, forKey: .metric)
         try container.encode(threshold, forKey: .threshold)
     }
+
+    static func == (lhs: Achievement, rhs: Achievement) -> Bool {
+        lhs.id == rhs.id &&
+        lhs.title == rhs.title &&
+        lhs.description == rhs.description &&
+        lhs.icon == rhs.icon &&
+        lhs.isAchieved == rhs.isAchieved &&
+        lhs.progress == rhs.progress &&
+        lhs.metric == rhs.metric &&
+        lhs.threshold == rhs.threshold
+    }
 }
 
 // MARK: - Default Achievements

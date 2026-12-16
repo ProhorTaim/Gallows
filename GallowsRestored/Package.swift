@@ -15,6 +15,11 @@ let package = Package(
     targets: [
         .target(
             name: "Gallows",
+            exclude: [
+                "GallowsApp.swift",
+                "AppDelegate.swift",
+                "Views"
+            ],
             dependencies: [
                 .product(name: "FirebaseAuth", package: "firebase-ios-sdk"),
                 .product(name: "FirebaseFirestore", package: "firebase-ios-sdk"),

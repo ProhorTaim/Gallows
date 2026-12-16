@@ -54,22 +54,22 @@ final class ThemesProgress: Codable, Equatable {
         progress(for: theme) >= 1.0 && totalWords(for: theme) > 0
     }
     
-    mutating func addGuessedWord(_ word: String, for theme: String) {
+    func addGuessedWord(_ word: String, for theme: String) {
         if guessed[theme] == nil { guessed[theme] = [] }
         if !guessed[theme]!.contains(word) {
             guessed[theme]!.append(word)
         }
     }
     
-    mutating func setWordCount(_ count: Int, for theme: String) {
+    func setWordCount(_ count: Int, for theme: String) {
         wordCounts[theme] = count
     }
     
-    mutating func setWordCounts(_ counts: [String: Int]) {
+    func setWordCounts(_ counts: [String: Int]) {
         wordCounts = counts
     }
-    
-    mutating func mergeRemoteGuessed(_ remote: [String: [String]]) {
+
+    func mergeRemoteGuessed(_ remote: [String: [String]]) {
         for (theme, words) in remote {
             if guessed[theme] == nil { guessed[theme] = [] }
             for word in words {
@@ -78,5 +78,9 @@ final class ThemesProgress: Codable, Equatable {
                 }
             }
         }
+    }
+
+    static func == (lhs: ThemesProgress, rhs: ThemesProgress) -> Bool {
+        lhs.guessed == rhs.guessed && lhs.wordCounts == rhs.wordCounts
     }
 }
