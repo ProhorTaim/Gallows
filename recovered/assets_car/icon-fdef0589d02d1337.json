@@ -1,0 +1,17 @@
+{
+  "Signature": [
+    83,
+    73,
+    83,
+    77
+  ],
+  "Version": 1,
+  "NImageSizes": 1,
+  "ImageSizes": [
+    {
+      "Width": 1024,
+      "Height": 1024,
+      "Index": 1
+    }
+  ]
+}
